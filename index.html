@@ -1913,9 +1913,9 @@
       const pixelBudgetRatio=Math.sqrt(preset.pixels/Math.max(1,viewportPixels));
       const dimensionRatio=maxRenderbufferSize/Math.max(width,height);
       const pixelRatio=Math.min(dpr,cap,preset.maxRatio,pixelBudgetRatio,dimensionRatio);
-      renderer.setPixelRatio(Math.max(.5,pixelRatio));
+      renderer.setPixelRatio(pixelRatio);
       renderer.setSize(width,height,false);
-      return Math.max(.5,pixelRatio);
+      return pixelRatio;
     }
 
     function applyQuality(){
@@ -2105,7 +2105,8 @@
       const width=Math.max(1,root.clientWidth||innerWidth),height=Math.max(1,root.clientHeight||innerHeight);
       camera.aspect=width/height;camera.updateProjectionMatrix();applyQuality();
     }
-    const viewportObserver=new ResizeObserver(resizeViewport);viewportObserver.observe(root);
+    let viewportObserver=null;
+    if(typeof ResizeObserver!=="undefined"){viewportObserver=new ResizeObserver(resizeViewport);viewportObserver.observe(root);}
     addEventListener('resize',resizeViewport,{passive:true});
     addEventListener('orientationchange',resizeViewport,{passive:true});
     document.addEventListener('visibilitychange',()=>{
