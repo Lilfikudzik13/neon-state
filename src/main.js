@@ -1,3 +1,6 @@
+import { detectDeviceProfile } from './core/deviceProfile.js';
+import { calculateRenderPixelRatio } from './core/renderBudget.js';
+
 const loading = document.getElementById('loading');
     const loadNote = document.getElementById('loadNote');
     const loadProgress = document.getElementById('loadProgress');
@@ -58,11 +61,13 @@ const loading = document.getElementById('loading');
     }, 45000);
 
     const root = document.getElementById('scene');
-    const isMobile = matchMedia('(max-width: 800px)').matches || /iPhone|iPad|Android/i.test(navigator.userAgent);
-    const reportedMemory = Number(navigator.deviceMemory || 0);
-    const reportedCores = Number(navigator.hardwareConcurrency || 0);
-    // Coarse mobile hardware hints are advisory; measured frame time remains authoritative.
-    const isLowPower = isMobile && ((reportedMemory > 0 && reportedMemory <= 4) || (reportedCores > 0 && reportedCores <= 4));
+    const deviceProfile = detectDeviceProfile({
+      userAgent: navigator.userAgent || '',
+      viewportWidth: innerWidth,
+      deviceMemory: navigator.deviceMemory,
+      hardwareConcurrency: navigator.hardwareConcurrency
+    });
+    const { isMobile, isLowPower, reportedMemory, reportedCores, browserDevice } = deviceProfile;
     await loadingStep(20, '3D-движок подключён. Подготавливаем графику…');
 
     const scene = new THREE.Scene();
@@ -97,7 +102,6 @@ const loading = document.getElementById('loading');
     const gpuName = debugInfo ? (gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) || webglRenderer) : webglRenderer;
     const gpuVendor = debugInfo ? (gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL) || 'Vendor hidden') : 'Vendor hidden by browser';
     const ua = navigator.userAgent || '';
-    const browserDevice = /iPhone/i.test(ua) ? 'iPhone · Safari' : (/iPad/i.test(ua) ? 'iPad · Safari' : (/Android/i.test(ua) ? 'Android · браузер' : (isMobile ? 'Мобильный браузер' : 'Компьютер · браузер')));
     const webgpuAvailable = !!navigator.gpu;
     const perfSamples = [];
     let lastPerfUiUpdate = 0;
@@ -1723,28 +1727,19 @@ const loading = document.getElementById('loading');
 
     // Physical-pixel budgets keep HiDPI rendering predictable. At 1920x1080 and DPR 1,
     // desktop output is native Full HD; larger/HiDPI displays are scaled to a safe budget.
-    const renderPixelProfiles={
-      desktop:{auto:{pixels:5200000,maxRatio:1.65},balanced:{pixels:4200000,maxRatio:1.45},high:{pixels:7400000,maxRatio:1.85}},
-      mobile:{auto:{pixels:1600000,maxRatio:2.0},balanced:{pixels:1400000,maxRatio:1.8},high:{pixels:2000000,maxRatio:2.0}},
-      mobileLow:{auto:{pixels:1050000,maxRatio:1.35},balanced:{pixels:950000,maxRatio:1.25},high:{pixels:1300000,maxRatio:1.45}}
-    };
     const maxRenderbufferSize=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)||4096;
 
     function setRenderScale(cap,mode=qualitySelect.value){
       const width=Math.max(1,root.clientWidth||innerWidth),height=Math.max(1,root.clientHeight||innerHeight);
       const dpr=Math.max(.5,Number(devicePixelRatio)||1);
-      const profile=isMobile?(isLowPower?renderPixelProfiles.mobileLow:renderPixelProfiles.mobile):renderPixelProfiles.desktop;
-      const preset=profile[mode]||profile.auto;
-      const viewportPixels=width*height;
-      // setPixelRatio expects the final CSS-to-buffer scale, so DPR is an upper bound only.
-      const pixelBudgetRatio=Math.sqrt(preset.pixels/Math.max(1,viewportPixels));
-      const dimensionRatio=maxRenderbufferSize/Math.max(width,height);
-      const pixelRatio=Math.min(dpr,cap,preset.maxRatio,pixelBudgetRatio,dimensionRatio);
+      const pixelRatio=calculateRenderPixelRatio({
+        width,height,devicePixelRatio:dpr,cap,mode,isMobile,isLowPower,maxRenderbufferSize
+      });
+      // setPixelRatio expects the final CSS-to-buffer scale; DPR is already an upper bound.
       renderer.setPixelRatio(pixelRatio);
       renderer.setSize(width,height,false);
       return pixelRatio;
     }
-
     function applyQuality(){
       const mode=qualitySelect.value;
       const cap=mode==="high"?(isMobile?(isLowPower?1.45:2.0):1.85):(mode==="balanced"?(isMobile?(isLowPower?1.25:1.8):1.45):autoQualityMax);
