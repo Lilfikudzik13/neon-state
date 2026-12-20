@@ -193,14 +193,21 @@
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     }
 
+    function importWithTimeout(url, timeoutMs = 30000) {
+      return Promise.race([
+        import(url),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Превышено время ожидания загрузки 3D-движка')), timeoutMs))
+      ]);
+    }
+
     loadProgress.style.width = '12%';
     loadNote.textContent = 'Подключаем встроенный 3D-движок…';
     let THREE;
     try {
       // Three.js хранится в этом проекте: внешний CDN больше не нужен.
-      THREE = await import('./vendor/three.module.js');
+      THREE = await importWithTimeout('./vendor/three.module.js', 30000);
     } catch (engineError) {
-      showStartupError('Не удалось открыть встроенный 3D-движок. Открой опубликованный сайт NEON STATE и повтори запуск.');
+      showStartupError('Не удалось загрузить встроенный 3D-движок. Открой опубликованный сайт NEON STATE и проверь соединение.');
       throw engineError;
     }
 
@@ -213,7 +220,7 @@
     const reportedMemory = Number(navigator.deviceMemory || 0);
     const reportedCores = Number(navigator.hardwareConcurrency || 0);
     const isLowPower = isMobile && ((reportedMemory > 0 && reportedMemory <= 4) || (reportedCores > 0 && reportedCores <= 4));
-    await loadingStep(4, '3D-движок подключён. Подготавливаем графику…');
+    await loadingStep(20, '3D-движок подключён. Подготавливаем графику…');
 
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x9bc7d7, 0.00155);
