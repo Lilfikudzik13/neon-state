@@ -219,7 +219,7 @@
     const isMobile = matchMedia('(max-width: 800px)').matches || /iPhone|iPad|Android/i.test(navigator.userAgent);
     const reportedMemory = Number(navigator.deviceMemory || 0);
     const reportedCores = Number(navigator.hardwareConcurrency || 0);
-    const isLowPower = isMobile && ((reportedMemory > 0 && reportedMemory <= 4) || (reportedCores > 0 && reportedCores <= 4));
+    const isLowPower = isMobile && ((reportedMemory > 0 && reportedMemory <= 3) || (reportedCores > 0 && reportedCores <= 2));
     await loadingStep(20, '3D-движок подключён. Подготавливаем графику…');
 
     const scene = new THREE.Scene();
@@ -285,6 +285,7 @@
     sun.position.set(-80, 115, 60);
     sun.castShadow = !isMobile;
     sun.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
+    sun.shadow.radius = isMobile ? 3 : 4;
     sun.shadow.camera.left = -72; sun.shadow.camera.right = 72; sun.shadow.camera.top = 72; sun.shadow.camera.bottom = -72;
     sun.shadow.bias = -0.00025;
     scene.add(sun);
@@ -343,7 +344,7 @@
     }
     const glassTowerMats=[
       glassTowerMaps(71,'#24566b'),glassTowerMaps(82,'#294c61'),glassTowerMaps(93,'#315a66')
-    ].map(({map,emissiveMap})=>new THREE.MeshPhysicalMaterial({map,emissive:0xffffff,emissiveMap,emissiveIntensity:.08,metalness:.42,roughness:.23,clearcoat:.86,clearcoatRoughness:.16}));
+    ].map(({map,emissiveMap})=>new THREE.MeshPhysicalMaterial({map,emissive:0xffffff,emissiveMap,emissiveIntensity:.08,metalness:.5,roughness:.17,clearcoat:1,clearcoatRoughness:.09,envMapIntensity:1.12}));
     const shopGlassMat = new THREE.MeshPhysicalMaterial({color:0x173849,metalness:.32,roughness:.2,clearcoat:.85,clearcoatRoughness:.16});
     const glassMats = [0x254d60,0x315e70,0x20435b,0x52727b].map(c => new THREE.MeshPhysicalMaterial({ color: c, metalness: .46, roughness: .19, clearcoat: .8, clearcoatRoughness: .15 }));
     const trimMat = new THREE.MeshStandardMaterial({ color: 0x172b37, metalness: .55, roughness: .4 });
@@ -418,9 +419,9 @@
     const waterGeo = new THREE.PlaneGeometry(260, 145, isMobile ? (isLowPower ? 28 : 42) : 84, isMobile ? (isLowPower ? 16 : 24) : 48);
     waterGeo.rotateX(-Math.PI / 2);
     const waterMat = new THREE.MeshPhysicalMaterial({
-      color: 0x137f98, metalness: .22, roughness: .14,
-      clearcoat: 1, clearcoatRoughness: .09,
-      envMapIntensity: isMobile ? .72 : 1.0,
+      color: 0x137f98, metalness: .22, roughness: .105,
+      clearcoat: 1, clearcoatRoughness: .055,
+      envMapIntensity: isMobile ? 1.0 : 1.28,
       vertexColors: true, transparent: false
     });
     const water = new THREE.Mesh(waterGeo, waterMat); water.position.set(0, -.35, -133); water.receiveShadow = true; world.add(water);
@@ -499,7 +500,7 @@
         uv.needsUpdate=true;
       }
       const body = new THREE.Mesh(bodyGeometry, bodyMat);
-      body.position.y = h/2; body.castShadow = !isMobile; body.receiveShadow = true; g.add(body);
+      body.position.y = h/2; body.castShadow = true; body.receiveShadow = true; g.add(body);
       const podiumH = Math.min(5, h*.14);
       const podiumMat = new THREE.MeshStandardMaterial({color: style==='glass'?0x203b49:0x9b9b8b, roughness:.72});
       box(g,0,podiumH/2,0,w+0.5,podiumH,d+0.5,podiumMat,false,true);
@@ -546,7 +547,7 @@
       }
       if(detailGeometries.length){
         const detailMesh=new THREE.Mesh(mergeStaticGeometries(detailGeometries),style==='glass'?trimMat:roofHardwareMat);
-        detailMesh.castShadow=!isMobile;g.add(detailMesh);
+        detailMesh.castShadow=true;g.add(detailMesh);
       }
 
       // Ground-floor glazing, recessed entrance, metal door frame and a projecting canopy.
@@ -732,7 +733,7 @@
         [54,12.5,10.2,1.45,-.2,0],[64,9.8,8.4,1.8,-.25,0],[69,8.7,7.6,1.8,-.25,0]
       ];
       const body=new THREE.Mesh(profileTowerGeometry(levels),glassTowerMats[0]);
-      body.castShadow=!isMobile;body.receiveShadow=true;g.add(body);
+      body.castShadow=true;body.receiveShadow=true;g.add(body);
       box(g,0,2.7,0,22,5.4,18, new THREE.MeshStandardMaterial({color:0x233d49,metalness:.48,roughness:.38}),false,true);
       box(g,0,5.25,9.05,17.4,4.2,.18,shopGlassMat,false,true);
       const trim=[];
@@ -748,7 +749,7 @@
       for(const side of [-1,1]){
         const blade=new THREE.BoxGeometry(.3,8,.38);blade.rotateZ(side*.13);blade.translate(1.8+side*3.2,68.5,-.1);trim.push(blade);
       }
-      const trimMesh=new THREE.Mesh(mergeStaticGeometries(trim),trimMat);trimMesh.castShadow=!isMobile;g.add(trimMesh);
+      const trimMesh=new THREE.Mesh(mergeStaticGeometries(trim),trimMat);trimMesh.castShadow=true;g.add(trimMesh);
       const crown=new THREE.Mesh(new THREE.BoxGeometry(5.8,.42,5.2),new THREE.MeshStandardMaterial({color:0x7d9ca3,metalness:.72,roughness:.26}));
       crown.position.set(1.8,69.45,-.25);g.add(crown);
       const mast=new THREE.Mesh(new THREE.CylinderGeometry(.07,.16,7,8),trimMat);mast.position.set(1.8,73,-.25);g.add(mast);
@@ -776,7 +777,7 @@
         finGeometries.push(new THREE.TubeGeometry(curve,52,.16,6,false));
       }
       const fins=new THREE.Mesh(mergeStaticGeometries(finGeometries),new THREE.MeshStandardMaterial({color:0x9ab8bd,metalness:.82,roughness:.24}));
-      fins.castShadow=!isMobile;g.add(fins);
+      fins.castShadow=true;g.add(fins);
       const roofDisc=new THREE.Mesh(new THREE.CircleGeometry(1,32),glassTowerMats[1]);roofDisc.rotation.x=-Math.PI/2;roofDisc.scale.set(5.72,4.48,1);roofDisc.position.y=62.96;g.add(roofDisc);
       const crownRing=new THREE.Mesh(new THREE.TorusGeometry(5.75,.22,7,40),trimMat);crownRing.rotation.x=Math.PI/2;crownRing.position.y=63.3;g.add(crownRing);
       const mast=new THREE.Mesh(new THREE.CylinderGeometry(.09,.18,8,10),trimMat);mast.position.y=67.1;g.add(mast);
@@ -789,7 +790,7 @@
       const wingLevels=(h,w,d,offset)=>[[0,w,d,offset,0,0],[6,w,d,offset,0,0],[h*.52,w*.94,d*.96,offset*.92,-.1,0],[h,w*.82,d*.88,offset*.78,-.2,0]];
       const left=new THREE.Mesh(profileTowerGeometry(wingLevels(37,8.2,13.8,-5.1)),glassTowerMats[2]);
       const right=new THREE.Mesh(profileTowerGeometry(wingLevels(43,8.5,13.8,5.1)),glassTowerMats[0]);
-      left.castShadow=right.castShadow=!isMobile;left.receiveShadow=right.receiveShadow=true;g.add(left,right);
+      left.castShadow=right.castShadow=true;left.receiveShadow=right.receiveShadow=true;g.add(left,right);
       box(g,0,2.7,0,21,5.4,17.5,new THREE.MeshStandardMaterial({color:0x273f49,metalness:.42,roughness:.42}),false,true);
       // A recessed illuminated atrium visually separates the two wings.
       const atriumMat=new THREE.MeshPhysicalMaterial({color:0x123748,metalness:.28,roughness:.16,clearcoat:1,emissive:0x123d4c,emissiveIntensity:.28});
@@ -1265,10 +1266,10 @@
     function makeCar(x,z,rot=0,scale=1,colorIndex=0){
       const g=new THREE.Group();g.position.set(x,.22,z);g.rotation.y=rot;g.scale.setScalar(scale);world.add(g);
       const bodyMat=carBodyMats[colorIndex%carBodyMats.length];
-      const lower=new THREE.Mesh(new THREE.BoxGeometry(2.15,.52,4.35),bodyMat);lower.position.y=.53;lower.castShadow=!isMobile;g.add(lower);
+      const lower=new THREE.Mesh(new THREE.BoxGeometry(2.15,.52,4.35),bodyMat);lower.position.y=.53;lower.castShadow=true;g.add(lower);
       const hood=new THREE.Mesh(new THREE.BoxGeometry(2.08,.24,1.2),bodyMat);hood.position.set(0,.82,1.43);g.add(hood);
       const rearDeck=new THREE.Mesh(new THREE.BoxGeometry(2.06,.18,.72),bodyMat);rearDeck.position.set(0,.82,-1.72);g.add(rearDeck);
-      const cabin=new THREE.Mesh(carCabinGeometry,glassCar);cabin.castShadow=!isMobile;cabin.receiveShadow=true;g.add(cabin);
+      const cabin=new THREE.Mesh(carCabinGeometry,glassCar);cabin.castShadow=true;cabin.receiveShadow=true;g.add(cabin);
       // Detailed trim is reserved for desktops. Mobile keeps the main silhouette and wheels.
       if(!isMobile){
         for(const side of [-1,1]){
@@ -1392,7 +1393,7 @@
       const slat=new THREE.BoxGeometry(.10,.12,7.6);slat.translate(x,4.38,0);pavilionFrameParts.push(slat);
     }
     const pavilionFrame=new THREE.Mesh(mergeStaticGeometries(pavilionFrameParts),new THREE.MeshStandardMaterial({color:0xe1e0d5,roughness:.72}));
-    pavilionFrame.castShadow=!isMobile;pavilionFrame.receiveShadow=true;marinaPavilion.add(pavilionFrame);
+    pavilionFrame.castShadow=true;pavilionFrame.receiveShadow=true;marinaPavilion.add(pavilionFrame);
     const pavilionFloor=new THREE.Mesh(new THREE.BoxGeometry(11.6,.12,7.3),new THREE.MeshStandardMaterial({color:0x9d927d,roughness:.9}));
     pavilionFloor.position.set(0,.62,0);marinaPavilion.add(pavilionFloor);
     const pavilionCounter=new THREE.Mesh(new THREE.BoxGeometry(4.2,1.0,.72),new THREE.MeshStandardMaterial({color:0x43575a,roughness:.46,metalness:.32}));
@@ -1509,6 +1510,51 @@
     rainPoints.visible=false;world.add(rainPoints);
     await loadingStep(91, 'Настраиваем камеру, освещение и погоду…');
 
+    // Lightweight contact shadows: soft baked-style ground shadows rendered in two instanced batches.
+    // They add grounding under parked cars and palms without another real-time shadow pass.
+    function makeContactShadowTexture(){
+      const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;
+      const ctx=canvas.getContext('2d');
+      const gradient=ctx.createRadialGradient(64,64,3,64,64,62);
+      gradient.addColorStop(0,'rgba(4,12,18,.42)');
+      gradient.addColorStop(.28,'rgba(4,12,18,.29)');
+      gradient.addColorStop(.62,'rgba(4,12,18,.11)');
+      gradient.addColorStop(1,'rgba(4,12,18,0)');
+      ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128);
+      const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+      return texture;
+    }
+    const contactShadowGeometry=new THREE.PlaneGeometry(1,1);
+    contactShadowGeometry.rotateX(-Math.PI/2);
+    const contactShadowTexture=makeContactShadowTexture();
+    function addContactShadowBatch(items,opacity){
+      const material=new THREE.MeshBasicMaterial({
+        map:contactShadowTexture,color:0x17232b,transparent:true,opacity,
+        depthWrite:false,side:THREE.DoubleSide,toneMapped:false,
+        polygonOffset:true,polygonOffsetFactor:-2
+      });
+      const batch=new THREE.InstancedMesh(contactShadowGeometry,material,items.length);
+      const dummy=new THREE.Object3D();
+      for(let i=0;i<items.length;i++){
+        const item=items[i];
+        dummy.position.set(item.x,item.y,item.z);
+        dummy.rotation.set(0,item.rotation||0,0);
+        dummy.scale.set(item.width,item.depth,1);
+        dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);
+      }
+      batch.instanceMatrix.needsUpdate=true;
+      batch.frustumCulled=false;
+      batch.renderOrder=1;
+      world.add(batch);
+      return batch;
+    }
+    addContactShadowBatch(carPlaces.map(([x,z,rotation,scale])=>({
+      x,z,rotation,y:.038,width:3.6*scale,depth:6.0*scale
+    })),.78);
+    addContactShadowBatch(palmPositions.map(([x,z,scale])=>({
+      x,z,rotation:.22,y:.026,width:5.2*scale,depth:7.8*scale
+    })),.46);
+
     // Free-look camera orbit, with touch drag + pinch and mouse wheel.
     const target=new THREE.Vector3(0,8,-31);
     let yaw=0, pitch=.12, radius=82;
@@ -1536,7 +1582,7 @@
     // Time presets: lighting, sky, fog, emissive windows and water tint.
     // Small procedural equirectangular environments give glass and car paint something to reflect.
     function makeEnvironment(top,mid,bottom,sunColor,night=false){
-      const c=document.createElement('canvas');c.width=512;c.height=256;const ctx=c.getContext('2d');
+      const c=document.createElement('canvas');c.width=isMobile?768:1024;c.height=isMobile?384:512;const ctx=c.getContext('2d');
       const grad=ctx.createLinearGradient(0,0,0,256);grad.addColorStop(0,top);grad.addColorStop(.58,mid);grad.addColorStop(1,bottom);ctx.fillStyle=grad;ctx.fillRect(0,0,512,256);
       ctx.save();ctx.filter='blur(16px)';ctx.fillStyle=sunColor;ctx.globalAlpha=night?.22:.78;ctx.beginPath();ctx.arc(night?380:104,night?115:142,night?26:38,0,Math.PI*2);ctx.fill();ctx.restore();
       ctx.globalAlpha=night?.23:.16;ctx.fillStyle=night?'#8aa9dc':'#ffffff';
@@ -1596,7 +1642,7 @@
       scene.fog.color.set(p.fog);hemi.intensity=p.hemi;hemi.color.set(p.hemiSky);hemi.groundColor.set(p.hemiGround);
       sun.color.set(p.sunColor);sun.position.set(...p.sunPos);fill.position.set(...p.fillPos);fill.color.set(p.fillColor);
       renderer.toneMappingExposure=p.exposure;
-      scene.environment=environmentMaps[name];scene.environmentIntensity=name==='night'?0.9:0.76;
+      scene.environment=environmentMaps[name];scene.environmentIntensity=name==='night'?1.08:(name==='dusk'?.98:.92);
       waterMat.color.setHex(p.water);sunDisc.material.color.set(p.disc);sunDisc.position.set(...p.discPos);
       neonMaterials.forEach(m=>m.emissiveIntensity=p.neon);
       buildingMats.forEach(m=>{m.emissive=new THREE.Color(p.window>.5?0x31475a:0x000000);m.emissiveIntensity=p.window*.18;});
@@ -1637,6 +1683,7 @@
       renderer.shadowMap.enabled=enableShadows;
       sun.castShadow=enableShadows;
       sun.shadow.mapSize.set(isMobile?1024:2048,isMobile?1024:2048);
+      sun.shadow.radius=isMobile?3:4;
       sun.shadow.needsUpdate=true;
       qualitySelect.dataset.active=mode;
       const deviceName=browserDevice;
