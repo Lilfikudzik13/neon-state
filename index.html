@@ -234,7 +234,7 @@
       document.getElementById('worldStatus').textContent = 'ОШИБКА ГРАФИКИ';
       throw error;
     }
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isMobile ? (isLowPower ? .88 : 1.0) : 1.55));
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isMobile ? (isLowPower ? .96 : 1.12) : 1.55));
     renderer.setSize(innerWidth, innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -284,8 +284,8 @@
     const sun = new THREE.DirectionalLight(0xffedcf, 3.0);
     sun.position.set(-80, 115, 60);
     sun.castShadow = !isMobile;
-    sun.shadow.mapSize.set(1536, 1536);
-    sun.shadow.camera.left = -110; sun.shadow.camera.right = 110; sun.shadow.camera.top = 110; sun.shadow.camera.bottom = -110;
+    sun.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
+    sun.shadow.camera.left = -72; sun.shadow.camera.right = 72; sun.shadow.camera.top = 72; sun.shadow.camera.bottom = -72;
     sun.shadow.bias = -0.00025;
     scene.add(sun);
     const fill = new THREE.DirectionalLight(0x73cbe5, 0.65);
@@ -417,9 +417,12 @@
     // Beach and ocean with gentle vertex animation.
     const waterGeo = new THREE.PlaneGeometry(260, 145, isMobile ? (isLowPower ? 28 : 42) : 84, isMobile ? (isLowPower ? 16 : 24) : 48);
     waterGeo.rotateX(-Math.PI / 2);
-    const waterMat = isMobile
-      ? new THREE.MeshStandardMaterial({ color: 0x137f98, metalness: .16, roughness: .28, vertexColors: true })
-      : new THREE.MeshPhysicalMaterial({ color: 0x137f98, metalness: .23, roughness: .2, clearcoat: 1, clearcoatRoughness: .12, vertexColors: true, transparent: false });
+    const waterMat = new THREE.MeshPhysicalMaterial({
+      color: 0x137f98, metalness: .22, roughness: .14,
+      clearcoat: 1, clearcoatRoughness: .09,
+      envMapIntensity: isMobile ? .72 : 1.0,
+      vertexColors: true, transparent: false
+    });
     const water = new THREE.Mesh(waterGeo, waterMat); water.position.set(0, -.35, -133); water.receiveShadow = true; world.add(water);
     const waterBase = waterGeo.attributes.position.array.slice();
     const waterColorData = new Float32Array(waterGeo.attributes.position.count * 3);
@@ -1615,8 +1618,8 @@
     document.getElementById('resetBtn').addEventListener('click',()=>{yaw=defaultCamera.yaw;pitch=defaultCamera.pitch;radius=defaultCamera.radius;updateCamera();showToast('Камера сброшена');});
     zoomRange.addEventListener('input',e=>{radius=Number(e.target.value);updateCamera();});
     const qualitySelect=document.getElementById('qualitySelect');
-    const autoQualityMax=isMobile?(isLowPower?.88:1.05):1.55;
-    const autoQualityMin=isMobile?(isLowPower?.68:.76):.95;
+    const autoQualityMax=isMobile?(isLowPower?1.02:1.18):1.65;
+    const autoQualityMin=isMobile?(isLowPower?.88:.94):1.0;
     let autoQualityCap=autoQualityMax;
     let autoFrameAverage=1000/60;
     let autoFrameSamples=0;
@@ -1626,13 +1629,15 @@
     }
     function applyQuality(){
       const mode=qualitySelect.value;
-      const cap=mode==='high'?(isMobile?1.12:1.75):(mode==='balanced'?(isMobile?(isLowPower?.78:.9):1.25):autoQualityMax);
+      const cap=mode==='high'?(isMobile?1.28:1.85):(mode==='balanced'?(isMobile?(isLowPower?.96:1.04):1.35):autoQualityMax);
       autoQualityCap=autoQualityMax;
       autoFrameAverage=1000/60;autoFrameSamples=0;
       setRenderScale(cap);
-      const enableShadows=!isMobile && mode==='high';
+      const enableShadows=mode==='high';
       renderer.shadowMap.enabled=enableShadows;
       sun.castShadow=enableShadows;
+      sun.shadow.mapSize.set(isMobile?1024:2048,isMobile?1024:2048);
+      sun.shadow.needsUpdate=true;
       qualitySelect.dataset.active=mode;
       const deviceName=browserDevice;
       document.getElementById('deviceLabel').textContent=mode==='auto'?`${deviceName} · авто`:(enableShadows?`${deviceName} · тени`:`${deviceName} · без теней`);
@@ -1642,8 +1647,8 @@
       autoFrameAverage=autoFrameAverage*.9+Math.min(frameDeltaMs,80)*.1;
       if(++autoFrameSamples<120)return;
       let nextCap=autoQualityCap;
-      if(autoFrameAverage>21.5)nextCap=Math.max(autoQualityMin,autoQualityCap-.1);
-      else if(autoFrameAverage<17.4)nextCap=Math.min(autoQualityMax,autoQualityCap+.05);
+      if(autoFrameAverage>26)nextCap=Math.max(autoQualityMin,autoQualityCap-.06);
+      else if(autoFrameAverage<18.5)nextCap=Math.min(autoQualityMax,autoQualityCap+.04);
       nextCap=Math.round(nextCap*100)/100;
       if(Math.abs(nextCap-autoQualityCap)>.001){
         autoQualityCap=nextCap;
