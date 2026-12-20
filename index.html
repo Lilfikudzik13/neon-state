@@ -1186,7 +1186,7 @@
       const signFace=new THREE.Mesh(new THREE.PlaneGeometry(1.65,.82),new THREE.MeshBasicMaterial({map:signTexture,side:THREE.DoubleSide}));
       signFace.position.set(4.35,2.25,.04);signFace.rotation.y=-Math.PI/2;g.add(signFace);
       const signBack=new THREE.Mesh(new THREE.BoxGeometry(1.78,.96,.12),stopSignMat);
-      signBack.position.set(4.35,2.25,.04);g.add(signBack);
+      signBack.position.set(4.35,2.25,.04);signBack.rotation.y=-Math.PI/2;g.add(signBack);
       return g;
     }
     makeBusStop(-58,54.0,'07');
@@ -1195,9 +1195,11 @@
     // Traffic signals at the main boulevard / collector intersection.
     const signalPoleMat=new THREE.MeshStandardMaterial({color:0x35434a,metalness:.7,roughness:.38});
     const signalHousingMat=new THREE.MeshStandardMaterial({color:0x111a20,metalness:.32,roughness:.52});
-    const signalRedMat=new THREE.MeshStandardMaterial({color:0x4b171b,emissive:0xff1828,emissiveIntensity:.38});
-    const signalAmberMat=new THREE.MeshStandardMaterial({color:0x4b3515,emissive:0xffb12c,emissiveIntensity:.18});
-    const signalGreenMat=new THREE.MeshStandardMaterial({color:0x103f2c,emissive:0x35ff9b,emissiveIntensity:.62});
+    const signalRedOnMat=new THREE.MeshStandardMaterial({color:0x811a24,emissive:0xff1828,emissiveIntensity:1.35});
+    const signalRedOffMat=new THREE.MeshStandardMaterial({color:0x351419,emissive:0x5b0d16,emissiveIntensity:.08});
+    const signalAmberMat=new THREE.MeshStandardMaterial({color:0x493616,emissive:0x8c5a16,emissiveIntensity:.12});
+    const signalGreenOnMat=new THREE.MeshStandardMaterial({color:0x167347,emissive:0x35ff9b,emissiveIntensity:1.25});
+    const signalGreenOffMat=new THREE.MeshStandardMaterial({color:0x102c22,emissive:0x073a24,emissiveIntensity:.06});
     const signalPoleGeometry=new THREE.CylinderGeometry(.10,.14,5.9,8);
     const signalHousingGeometry=new THREE.BoxGeometry(.56,1.5,.48);
     const signalLensGeometry=new THREE.SphereGeometry(.15,10,8);
@@ -1209,9 +1211,9 @@
       const housing=new THREE.Mesh(signalHousingGeometry,signalHousingMat);
       housing.position.set(.4,5.0,.02);g.add(housing);
       const lenses=[
-        {y:5.48,mat:signalRedMat},
+        {y:5.48,mat:greenActive?signalRedOffMat:signalRedOnMat},
         {y:5.0,mat:signalAmberMat},
-        {y:4.52,mat:greenActive?signalGreenMat:signalGreenMat}
+        {y:4.52,mat:greenActive?signalGreenOnMat:signalGreenOffMat}
       ];
       for(const lens of lenses){
         const bulb=new THREE.Mesh(signalLensGeometry,lens.mat);
