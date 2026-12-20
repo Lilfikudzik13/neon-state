@@ -1,47 +1,50 @@
-# NEON STATE — San Vero | Performance Lab 1.1
+# NEON STATE — Сан-Веро
 
-Browser-based 3D visual prototype of San Vero, a tropical coastal metropolis.
+Браузерный 3D-прототип тропического прибрежного мегаполиса Сан-Веро.
 
-## Run
+## Запуск
 
-Open the published GitHub Pages URL in a modern browser. Three.js 0.170.0 is loaded from jsDelivr with an unpkg fallback, so an internet connection is required.
+После включения GitHub Pages откройте:
 
-For local testing:
+https://lilfikudzik13.github.io/neon-state/
+
+Для локального запуска на компьютере:
 
 ```bash
 python -m http.server 8000
 ```
 
-Then open http://localhost:8000.
+Затем откройте http://localhost:8000.
 
-## Current prototype
+**Не открывайте index.html как отдельный файл через file://.** Для загрузки JavaScript-модуля требуется HTTP или HTTPS.
 
-- First coastal district combining Downtown and Ocean Drive.
-- Four architectural landmarks: Aurelia Tower, Meridian Tower, Atrium One, and Vela Resort.
-- Procedural buildings, parked static vehicles, palm trees, ocean, and generated road/sidewalk textures.
-- Time-of-day and weather presets.
-- Mobile-aware rendering quality and automatic render-scale adjustment.
-- WebGL context-loss handling.
-- Optional local performance diagnostics: FPS, frame time, draw calls, triangles, geometry/texture counts, render scale, drawing-buffer size, WebGL/GPU information when exposed by the browser, and device capability hints.
-- Diagnostics are local; reports are copied manually and are not transmitted.
+## Встроенный 3D-движок
 
-## Controls
+Three.js версии 0.170.0 хранится в `vendor/three.module.js` внутри этого репозитория. Игра больше не обращается к jsDelivr или unpkg для загрузки движка. Исходный файл содержит уведомление о лицензии MIT; полный текст лицензии находится в `THIRD_PARTY_NOTICES.md`.
 
-- Drag with one finger or mouse to orbit the camera.
-- Use two fingers or the mouse wheel to zoom.
-- Open graphics settings to change rendering quality, time of day, and weather.
-- Open diagnostics from the settings panel.
+Для запуска опубликованной игры интернет нужен только для открытия сайта и загрузки файлов самого проекта с GitHub Pages.
 
-## Scope and limitations
+## Текущая версия
 
-This is a visual prototype, not a complete open-world game. It currently has no playable character, walking system, drivable vehicles, vehicle physics, traffic, mission system, NPC simulation, interiors, or complete city map. Vehicles are static procedural models.
+**1.5 — Локальный 3D-движок.**
 
-WebGPU is only feature-detected; rendering currently uses WebGL. Browser APIs may not expose exact device model, GPU identity, or RAM, so diagnostic values can be unavailable or approximate.
+- Прибрежный район Downtown / Ocean Drive.
+- Архитектурные ориентиры Aurelia Tower, Meridian Tower, Atrium One и Vela Resort.
+- Причал Сан-Веро и статичные яхты.
+- Процедурные здания, фасады, коммерческие помещения, крыши, пальмы, океан и уличная среда.
+- Переключение времени суток и погоды.
+- Адаптация качества рендеринга и диагностическая панель.
+- Three.js загружается с того же сайта, без сторонних CDN.
 
-## Performance
+## Ограничения прототипа
 
-The project is designed to scale rendering quality across devices. The iPhone 18 Pro is an early reference device, not the only target. Actual performance, thermal behavior, and compatibility must still be tested on physical iOS, Android, and desktop devices.
+Это визуальный прототип, а не законченная игра. Пока нет управляемого персонажа, ходьбы, управляемых автомобилей, физики машин, трафика, миссий, полноценной системы NPC, интерьеров и полной карты города. Машины и яхты статичны.
 
-## Project
+WebGPU только обнаруживается; фактический рендерер — WebGL. Реальная производительность и нагрев должны проверяться на физических iOS-, Android- и настольных устройствах.
 
-NEON STATE is an original fictional setting. San Vero combines a tropical coastal city atmosphere with a contrasting neon nightlife aesthetic.
+## Управление
+
+- Перетаскивание одним пальцем или мышью — вращение камеры.
+- Два пальца или колесо мыши — приближение и отдаление.
+- В настройках можно изменить качество графики, погоду и время суток.
+- Диагностика открывается из панели настроек.
