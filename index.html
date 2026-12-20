@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
   <meta name="theme-color" content="#07141d" />
   <meta name="description" content="NEON STATE — Сан-Веро. Браузерный 3D-прототип тропического мегаполиса с детализированной архитектурой." />
-  <title>NEON STATE — Сан-Веро | Версия 1.8</title>
+  <title>NEON STATE — Сан-Веро | Версия 1.9</title>
   <style>
     :root {
       color-scheme: dark;
@@ -18,9 +18,9 @@
       --gold: #f7bd78;
     }
     * { box-sizing: border-box; }
-    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #07141d; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--white); }
+    html, body { margin: 0; width: 100%; height: 100%; height: 100dvh; overflow: hidden; background: #07141d; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--white); }
     body { -webkit-tap-highlight-color: transparent; }
-    #scene { position: fixed; inset: 0; touch-action: none; }
+    #scene { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; }
     #scene canvas { display: block; width: 100%; height: 100%; touch-action: none; }
     .ui { position: fixed; z-index: 4; pointer-events: none; }
     .ui button, .ui a { pointer-events: auto; }
@@ -59,6 +59,21 @@
     .load-note { margin-top: 12px; font-size: 10px; color: #9fb9c4; letter-spacing: .06em; }
     .toast { position: fixed; z-index: 10; left: 50%; bottom: max(84px, calc(env(safe-area-inset-bottom) + 72px)); transform: translate(-50%, 10px); opacity: 0; pointer-events: none; padding: 9px 13px; border: 1px solid var(--line); border-radius: 10px; color: #eaf8fb; background: rgba(5,15,23,.9); backdrop-filter: blur(12px); font-size: 11px; white-space: nowrap; transition: .25s ease; }
     .toast.show { opacity: 1; transform: translate(-50%,0); }
+    /* Desktop UI baseline for 1080p and wider viewports. */
+    @media (min-width: 1200px) {
+      .brand { padding: 13px 17px; }
+      .brand-name { font-size: 17px; }
+      .brand-sub { font-size: 10px; }
+      .status { padding: 11px 14px; font-size: 11px; }
+      .side-tools { top: 94px; }
+      .pill-btn { min-width: 46px; min-height: 46px; }
+      .bottom { bottom: 22px; left: 22px; right: 22px; }
+      .hint { max-width: 320px; padding: 13px 15px; font-size: 12px; }
+      .controls { gap: 9px; padding: 7px; }
+      .controls button { min-width: 54px; padding: 12px 15px; font-size: 12px; }
+      .panel { top: 154px; width: 320px; padding: 18px; }
+      .perf-panel { top: 94px; width: 310px; padding: 14px 15px; }
+    }
     @media (max-width: 650px) {
       .brand { padding: 9px 11px; }
       .brand-name { font-size: 13px; }
@@ -99,7 +114,7 @@
   <div class="ui topbar">
     <div class="brand">
       <div class="brand-name">NEON STATE</div>
-      <div class="brand-sub">САН-ВЕРО · ПРИБРЕЖНЫЙ РАЙОН · 1.8</div>
+      <div class="brand-sub">САН-ВЕРО · ПРИБРЕЖНЫЙ РАЙОН · 1.9</div>
     </div>
     <div class="status"><span class="status-dot"></span><span id="worldStatus">ЗАГРУЗКА СЦЕНЫ</span></div>
   </div>
@@ -219,7 +234,8 @@
     const isMobile = matchMedia('(max-width: 800px)').matches || /iPhone|iPad|Android/i.test(navigator.userAgent);
     const reportedMemory = Number(navigator.deviceMemory || 0);
     const reportedCores = Number(navigator.hardwareConcurrency || 0);
-    const isLowPower = isMobile && ((reportedMemory > 0 && reportedMemory <= 3) || (reportedCores > 0 && reportedCores <= 2));
+    // Coarse mobile hardware hints are advisory; measured frame time remains authoritative.
+    const isLowPower = isMobile && ((reportedMemory > 0 && reportedMemory <= 4) || (reportedCores > 0 && reportedCores <= 4));
     await loadingStep(20, '3D-движок подключён. Подготавливаем графику…');
 
     const scene = new THREE.Scene();
@@ -234,7 +250,7 @@
       document.getElementById('worldStatus').textContent = 'ОШИБКА ГРАФИКИ';
       throw error;
     }
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isMobile ? (isLowPower ? .96 : 1.12) : 1.55));
+    renderer.setPixelRatio(1);
     renderer.setSize(innerWidth, innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1789,22 +1805,23 @@
     // Time presets: lighting, sky, fog, emissive windows and water tint.
     // Small procedural equirectangular environments give glass and car paint something to reflect.
     function makeEnvironment(top,mid,bottom,sunColor,night=false){
-      const c=document.createElement('canvas');c.width=isMobile?768:1024;c.height=isMobile?384:512;const ctx=c.getContext('2d');
-      const grad=ctx.createLinearGradient(0,0,0,256);grad.addColorStop(0,top);grad.addColorStop(.58,mid);grad.addColorStop(1,bottom);ctx.fillStyle=grad;ctx.fillRect(0,0,512,256);
-      ctx.save();ctx.filter='blur(16px)';ctx.fillStyle=sunColor;ctx.globalAlpha=night?.22:.78;ctx.beginPath();ctx.arc(night?380:104,night?115:142,night?26:38,0,Math.PI*2);ctx.fill();ctx.restore();
-      ctx.globalAlpha=night?.23:.16;ctx.fillStyle=night?'#8aa9dc':'#ffffff';
-      for(let i=0;i<34;i++){const x=i*17+(i%3)*5,y=82+(i%7)*8;ctx.fillRect(x,y,4+(i%4)*3,1+(i%3));}
-      // A low coastal skyline gives glass and water a recognisable horizon reflection.
+      const c=document.createElement("canvas");c.width=isMobile?768:1024;c.height=isMobile?384:512;const ctx=c.getContext("2d");
+      const sx=c.width/512,sy=c.height/256;
+      const grad=ctx.createLinearGradient(0,0,0,c.height);grad.addColorStop(0,top);grad.addColorStop(.58,mid);grad.addColorStop(1,bottom);
+      ctx.fillStyle=grad;ctx.fillRect(0,0,c.width,c.height);
+      ctx.save();ctx.filter="blur("+(16*sx)+"px)";ctx.fillStyle=sunColor;ctx.globalAlpha=night?.22:.78;ctx.beginPath();
+      ctx.arc((night?380:104)*sx,(night?115:142)*sy,(night?26:38)*sx,0,Math.PI*2);ctx.fill();ctx.restore();
+      ctx.globalAlpha=night?.23:.16;ctx.fillStyle=night?"#8aa9dc":"#ffffff";
+      for(let i=0;i<34;i++){const x=(i*17+(i%3)*5)*sx,y=(82+(i%7)*8)*sy;ctx.fillRect(x,y,(4+(i%4)*3)*sx,(1+(i%3))*sy);}
       let skylineState=night?731:419;const skylineRand=()=>{skylineState=(skylineState*1664525+1013904223)>>>0;return skylineState/4294967296;};
+      const step=c.width/42;
       for(let i=0;i<42;i++){
-        const x=i*12.4-2, w=5+skylineRand()*7, h=7+skylineRand()*(night?27:18), base=149+skylineRand()*4;
-        ctx.globalAlpha=night?.82:.22;ctx.fillStyle=night?'#101e32':'#476879';ctx.fillRect(x,base-h,w,h);
-        if(night){
-          ctx.globalAlpha=.42;ctx.fillStyle=skylineRand()>.5?'#f0bd83':'#8fc5d6';
-          for(let wy=base-h+4;wy<base-2;wy+=5)for(let wx=x+1;wx<x+w-1;wx+=3.2)if(skylineRand()>.48)ctx.fillRect(wx,wy,1.2,1.8);
-        }
+        const x=i*step-2*sx,w=(5+skylineRand()*7)*sx,h=(7+skylineRand()*(night?27:18))*sy,base=(149+skylineRand()*4)*sy;
+        ctx.globalAlpha=night?.82:.22;ctx.fillStyle=night?"#101e32":"#476879";ctx.fillRect(x,base-h,w,h);
+        if(night){ctx.globalAlpha=.42;ctx.fillStyle=skylineRand()>.5?"#f0bd83":"#8fc5d6";
+          for(let wy=base-h+4*sy;wy<base-2*sy;wy+=5*sy)for(let wx=x+1*sx;wx<x+w-1*sx;wx+=3.2*sx)if(skylineRand()>.48)ctx.fillRect(wx,wy,1.2*sx,1.8*sy);}
       }
-      if(night){ctx.globalAlpha=.3;ctx.fillStyle='#ffb66c';for(let i=0;i<80;i++){ctx.fillRect((i*37)%512,185+(i%5)*7,2,2);}}
+      if(night){ctx.globalAlpha=.3;ctx.fillStyle="#ffb66c";for(let i=0;i<80;i++)ctx.fillRect((i*37*sx)%c.width,(185+(i%5)*7)*sy,2*sx,2*sy);}
       ctx.globalAlpha=1;
       const tex=new THREE.CanvasTexture(c);tex.mapping=THREE.EquirectangularReflectionMapping;tex.colorSpace=THREE.SRGBColorSpace;return tex;
     }
@@ -1871,30 +1888,47 @@
     document.getElementById('resetBtn').addEventListener('click',()=>{yaw=defaultCamera.yaw;pitch=defaultCamera.pitch;radius=defaultCamera.radius;updateCamera();showToast('Камера сброшена');});
     zoomRange.addEventListener('input',e=>{radius=Number(e.target.value);updateCamera();});
     const qualitySelect=document.getElementById('qualitySelect');
-    const autoQualityMax=isMobile?(isLowPower?1.02:1.18):1.65;
-    const autoQualityMin=isMobile?(isLowPower?.88:.94):1.0;
+    const autoQualityMax=isMobile?(isLowPower?1.25:1.65):1.65;
+    const autoQualityMin=isMobile?(isLowPower?1.0:1.12):1.0;
     let autoQualityCap=autoQualityMax;
     let autoFrameAverage=1000/60;
     let autoFrameSamples=0;
-    function setRenderScale(cap){
-      renderer.setPixelRatio(Math.min(devicePixelRatio||1,cap));
-      renderer.setSize(innerWidth,innerHeight,false);
+
+    // Physical-pixel budgets keep HiDPI rendering predictable. At 1920x1080 and DPR 1,
+    // desktop output is native Full HD; larger/HiDPI displays are scaled to a safe budget.
+    const renderPixelProfiles={
+      desktop:{auto:{pixels:5200000,maxRatio:1.65},balanced:{pixels:4200000,maxRatio:1.45},high:{pixels:7400000,maxRatio:1.85}},
+      mobile:{auto:{pixels:1600000,maxRatio:2.0},balanced:{pixels:1400000,maxRatio:1.8},high:{pixels:2000000,maxRatio:2.0}},
+      mobileLow:{auto:{pixels:1050000,maxRatio:1.35},balanced:{pixels:950000,maxRatio:1.25},high:{pixels:1300000,maxRatio:1.45}}
+    };
+    const maxRenderbufferSize=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)||4096;
+
+    function setRenderScale(cap,mode=qualitySelect.value){
+      const width=Math.max(1,root.clientWidth||innerWidth),height=Math.max(1,root.clientHeight||innerHeight);
+      const dpr=Math.max(.5,Number(devicePixelRatio)||1);
+      const profile=isMobile?(isLowPower?renderPixelProfiles.mobileLow:renderPixelProfiles.mobile):renderPixelProfiles.desktop;
+      const preset=profile[mode]||profile.auto;
+      const displayPixels=width*height*dpr*dpr;
+      const pixelBudgetRatio=Math.sqrt(preset.pixels/Math.max(1,displayPixels));
+      const dimensionRatio=maxRenderbufferSize/(Math.max(width,height)*dpr);
+      const pixelRatio=Math.min(dpr,cap,preset.maxRatio,pixelBudgetRatio,dimensionRatio);
+      renderer.setPixelRatio(Math.max(.5,pixelRatio));
+      renderer.setSize(width,height,false);
+      return Math.max(.5,pixelRatio);
     }
+
     function applyQuality(){
       const mode=qualitySelect.value;
-      const cap=mode==='high'?(isMobile?1.28:1.85):(mode==='balanced'?(isMobile?(isLowPower?.96:1.04):1.35):autoQualityMax);
-      autoQualityCap=autoQualityMax;
-      autoFrameAverage=1000/60;autoFrameSamples=0;
-      setRenderScale(cap);
-      const enableShadows=mode==='high';
-      renderer.shadowMap.enabled=enableShadows;
-      sun.castShadow=enableShadows;
+      const cap=mode==="high"?(isMobile?(isLowPower?1.45:2.0):1.85):(mode==="balanced"?(isMobile?(isLowPower?1.25:1.8):1.45):autoQualityMax);
+      autoQualityCap=autoQualityMax;autoFrameAverage=1000/60;autoFrameSamples=0;
+      const actualRatio=setRenderScale(cap,mode);
+      const enableShadows=mode==="high";
+      renderer.shadowMap.enabled=enableShadows;sun.castShadow=enableShadows;
       sun.shadow.mapSize.set(isMobile?1024:2048,isMobile?1024:2048);
-      sun.shadow.radius=isMobile?3:4;
-      sun.shadow.needsUpdate=true;
+      sun.shadow.radius=isMobile?3:4;sun.shadow.needsUpdate=true;
       qualitySelect.dataset.active=mode;
       const deviceName=browserDevice;
-      document.getElementById('deviceLabel').textContent=mode==='auto'?`${deviceName} · авто`:(enableShadows?`${deviceName} · тени`:`${deviceName} · без теней`);
+      document.getElementById("deviceLabel").textContent=mode==="auto"?deviceName+" · авто · "+actualRatio.toFixed(2)+"x":(enableShadows?deviceName+" · тени · "+actualRatio.toFixed(2)+"x":deviceName+" · "+actualRatio.toFixed(2)+"x");
     }
     function updateAutoQuality(frameDeltaMs){
       if(qualitySelect.value!=='auto')return;
@@ -1906,7 +1940,7 @@
       nextCap=Math.round(nextCap*100)/100;
       if(Math.abs(nextCap-autoQualityCap)>.001){
         autoQualityCap=nextCap;
-        setRenderScale(autoQualityCap);
+        setRenderScale(autoQualityCap,"auto");
       }
       autoFrameSamples=0;autoFrameAverage=1000/60;
     }
@@ -1930,12 +1964,14 @@
       const fps = elapsed >= 4500 ? (valid.length - 1) * 1000 / elapsed : 0;
       const avgFrame = valid.length ? valid.reduce((sum, sample) => sum + sample.delta, 0) / valid.length : 0;
       const bufferSize = renderer.getDrawingBufferSize(new THREE.Vector2());
+      const bufferMegapixels = bufferSize.x * bufferSize.y / 1000000;
       const mobileMemory = navigator.deviceMemory ? `${navigator.deviceMemory} GB RAM reported` : 'RAM data unavailable';
       return {
         timestamp: new Date().toISOString(), fps, avgFrame,
         calls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
         geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures,
         pixelRatio: renderer.getPixelRatio(), buffer: `${Math.round(bufferSize.x)} × ${Math.round(bufferSize.y)}`,
+        bufferMegapixels, devicePixelRatio: Number(devicePixelRatio) || 1, maxTextureSize: renderer.capabilities.maxTextureSize,
         api: webglVersion, renderer: webglRenderer, gpu: gpuName, vendor: gpuVendor,
         device: browserDevice, userAgent: ua, webgpuAvailable,
         hardwareConcurrency: navigator.hardwareConcurrency || 'unavailable', memory: mobileMemory,
@@ -1957,7 +1993,7 @@
       perfFields.buffer.textContent = p.buffer;
       perfFields.api.textContent = p.api.includes('WebGL 2') ? 'WebGL 2' : p.api.replace('WebGL', 'WebGL');
       const qualityLabel = ({auto:'АВТО',balanced:'СРЕДНЕЕ',high:'ВЫСОКОЕ'})[p.quality] || p.quality.toUpperCase();
-      perfFields.details.textContent = `${p.device} · ${qualityLabel} · ${String(p.gpu).slice(0,44)} · WebGPU: ${p.webgpuAvailable ? 'доступен' : 'недоступен'} · потоков ЦП: ${p.hardwareConcurrency}`;
+      perfFields.details.textContent = `${p.device} · ${qualityLabel} · DPR ${p.devicePixelRatio.toFixed(2)} · буфер ${p.bufferMegapixels.toFixed(2)} МП · max texture ${p.maxTextureSize}px · ${String(p.gpu).slice(0,30)} · WebGPU: ${p.webgpuAvailable ? 'доступен' : 'недоступен'} · CPU: ${p.hardwareConcurrency}`;
     }
     document.getElementById('diagnosticsToggle').addEventListener('click', () => {
       const open = !perfPanel.classList.contains('open');
@@ -2064,7 +2100,13 @@
       renderer.setAnimationLoop(animate);
     },false);
 
-    addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyQuality();});
+    function resizeViewport(){
+      const width=Math.max(1,root.clientWidth||innerWidth),height=Math.max(1,root.clientHeight||innerHeight);
+      camera.aspect=width/height;camera.updateProjectionMatrix();applyQuality();
+    }
+    const viewportObserver=new ResizeObserver(resizeViewport);viewportObserver.observe(root);
+    addEventListener('resize',resizeViewport,{passive:true});
+    addEventListener('orientationchange',resizeViewport,{passive:true});
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden){renderer.setAnimationLoop(null);}
       else{lastRenderTimestamp=0;previousFrameTime=clock.getElapsedTime();renderer.setAnimationLoop(animate);}
