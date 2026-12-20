@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
   <meta name="theme-color" content="#07141d" />
   <meta name="description" content="NEON STATE — Сан-Веро. Браузерный 3D-прототип тропического мегаполиса с детализированной архитектурой." />
-  <title>NEON STATE — Сан-Веро | Версия 1.6</title>
+  <title>NEON STATE — Сан-Веро | Версия 1.7</title>
   <style>
     :root {
       color-scheme: dark;
@@ -99,7 +99,7 @@
   <div class="ui topbar">
     <div class="brand">
       <div class="brand-name">NEON STATE</div>
-      <div class="brand-sub">САН-ВЕРО · ПРИБРЕЖНЫЙ РАЙОН · 1.6</div>
+      <div class="brand-sub">САН-ВЕРО · ПРИБРЕЖНЫЙ РАЙОН · 1.7</div>
     </div>
     <div class="status"><span class="status-dot"></span><span id="worldStatus">ЗАГРУЗКА СЦЕНЫ</span></div>
   </div>
@@ -1125,6 +1125,107 @@
       const bin=new THREE.Mesh(new THREE.CylinderGeometry(.32,.38,.9,10),binMat);bin.position.set(x,.48,-51.7);world.add(bin);
       const lid=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.08,10),trimMat);lid.position.set(x,.96,-51.7);world.add(lid);
     }
+
+    // 1.7 ГОРОДСКАЯ СРЕДА: остановки, парковки и светофоры.
+    // Повторяющиеся элементы используют общие геометрии и материалы.
+
+    const parkingLineMat = new THREE.MeshStandardMaterial({color:0xe9ece4,roughness:.88});
+    const parkingPlacements=[];
+    for(const side of [-1,1]){
+      for(const z of [-39,-7,30]){
+        // Parallel parking bays along the outer edges of the side streets.
+        const xInner=side*103.75;
+        const xOuter=side*105.95;
+        parkingPlacements.push(
+          {x:xInner,y:.057,z,sx:1,sz:5.2},
+          {x:xOuter,y:.057,z,sx:1,sz:5.2},
+          {x:side*104.85,y:.057,z-2.55,sx:2.2,sz:1},
+          {x:side*104.85,y:.057,z+2.55,sx:2.2,sz:1}
+        );
+      }
+    }
+    addMarkingInstances(streetGrid,new THREE.BoxGeometry(1,.025,1),parkingLineMat,parkingPlacements);
+
+    const stopFrameMat = new THREE.MeshStandardMaterial({color:0x344b55,metalness:.72,roughness:.34});
+    const stopRoofMat = new THREE.MeshStandardMaterial({color:0xc7d1ca,metalness:.22,roughness:.58});
+    const stopGlassMat = new THREE.MeshPhysicalMaterial({color:0x8db7bd,metalness:.16,roughness:.12,transparent:true,opacity:.34,clearcoat:1,side:THREE.DoubleSide,depthWrite:false});
+    const stopBenchMat = new THREE.MeshStandardMaterial({color:0x765d46,roughness:.83});
+    const stopSignMat = new THREE.MeshStandardMaterial({color:0x123e52,metalness:.15,roughness:.48,emissive:0x061d2a,emissiveIntensity:.3});
+    function makeBusStop(x,z,routeLabel){
+      const g=new THREE.Group();g.position.set(x,0,z);streetGrid.add(g);
+      // Roof and frame.
+      const roof=new THREE.Mesh(new THREE.BoxGeometry(8.2,.22,2.15),stopRoofMat);
+      roof.position.set(0,2.78,0);roof.castShadow=true;roof.receiveShadow=true;g.add(roof);
+      const frameParts=[];
+      for(const px of [-3.85,3.85]){
+        const post=new THREE.BoxGeometry(.14,2.65,.14);post.translate(px,1.35,0);frameParts.push(post);
+      }
+      const rearHeader=new THREE.BoxGeometry(7.7,.12,.12);rearHeader.translate(0,2.63,-.88);frameParts.push(rearHeader);
+      const frontHeader=new THREE.BoxGeometry(7.7,.12,.12);frontHeader.translate(0,2.63,.88);frameParts.push(frontHeader);
+      const frame=new THREE.Mesh(mergeStaticGeometries(frameParts),stopFrameMat);frame.castShadow=true;g.add(frame);
+      // Transparent wind screens.
+      const rearGlass=new THREE.Mesh(new THREE.BoxGeometry(7.55,2.15,.035),stopGlassMat);
+      rearGlass.position.set(0,1.38,-.88);g.add(rearGlass);
+      for(const px of [-3.82,3.82]){
+        const sideGlass=new THREE.Mesh(new THREE.BoxGeometry(.035,2.05,1.72),stopGlassMat);
+        sideGlass.position.set(px,1.33,0);g.add(sideGlass);
+      }
+      // Public bench and a small information board.
+      const benchBase=new THREE.Mesh(new THREE.BoxGeometry(3.35,.16,.54),stopBenchMat);
+      benchBase.position.set(0,.64,-.28);g.add(benchBase);
+      const benchBack=new THREE.Mesh(new THREE.BoxGeometry(3.35,.62,.12),stopBenchMat);
+      benchBack.position.set(0,1.0,-.55);g.add(benchBack);
+      const signCanvas=document.createElement('canvas');signCanvas.width=384;signCanvas.height=192;
+      const ctx=signCanvas.getContext('2d');
+      ctx.fillStyle='#0b2633';ctx.fillRect(0,0,384,192);
+      ctx.fillStyle='#54d8df';ctx.fillRect(0,0,384,10);
+      ctx.fillStyle='#f0f7f5';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.font='800 44px system-ui, sans-serif';ctx.fillText('АВТОБУС',192,66);
+      ctx.font='700 54px system-ui, sans-serif';ctx.fillStyle='#80e5df';ctx.fillText(routeLabel,192,132);
+      const signTexture=new THREE.CanvasTexture(signCanvas);signTexture.colorSpace=THREE.SRGBColorSpace;
+      const signFace=new THREE.Mesh(new THREE.PlaneGeometry(1.65,.82),new THREE.MeshBasicMaterial({map:signTexture,side:THREE.DoubleSide}));
+      signFace.position.set(4.35,2.25,.04);signFace.rotation.y=-Math.PI/2;g.add(signFace);
+      const signBack=new THREE.Mesh(new THREE.BoxGeometry(1.78,.96,.12),stopSignMat);
+      signBack.position.set(4.35,2.25,.04);g.add(signBack);
+      return g;
+    }
+    makeBusStop(-58,54.0,'07');
+    makeBusStop(58,54.0,'12');
+
+    // Traffic signals at the main boulevard / collector intersection.
+    const signalPoleMat=new THREE.MeshStandardMaterial({color:0x35434a,metalness:.7,roughness:.38});
+    const signalHousingMat=new THREE.MeshStandardMaterial({color:0x111a20,metalness:.32,roughness:.52});
+    const signalRedMat=new THREE.MeshStandardMaterial({color:0x4b171b,emissive:0xff1828,emissiveIntensity:.38});
+    const signalAmberMat=new THREE.MeshStandardMaterial({color:0x4b3515,emissive:0xffb12c,emissiveIntensity:.18});
+    const signalGreenMat=new THREE.MeshStandardMaterial({color:0x103f2c,emissive:0x35ff9b,emissiveIntensity:.62});
+    const signalPoleGeometry=new THREE.CylinderGeometry(.10,.14,5.9,8);
+    const signalHousingGeometry=new THREE.BoxGeometry(.56,1.5,.48);
+    const signalLensGeometry=new THREE.SphereGeometry(.15,10,8);
+    function makeTrafficSignal(x,z,faceRotation,greenActive){
+      const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=faceRotation;streetGrid.add(g);
+      const pole=new THREE.Mesh(signalPoleGeometry,signalPoleMat);pole.position.y=2.95;pole.castShadow=true;g.add(pole);
+      const arm=new THREE.Mesh(new THREE.BoxGeometry(.95,.12,.12),signalPoleMat);
+      arm.position.set(.4,5.65,0);g.add(arm);
+      const housing=new THREE.Mesh(signalHousingGeometry,signalHousingMat);
+      housing.position.set(.4,5.0,.02);g.add(housing);
+      const lenses=[
+        {y:5.48,mat:signalRedMat},
+        {y:5.0,mat:signalAmberMat},
+        {y:4.52,mat:greenActive?signalGreenMat:signalGreenMat}
+      ];
+      for(const lens of lenses){
+        const bulb=new THREE.Mesh(signalLensGeometry,lens.mat);
+        bulb.scale.set(.78,.78,.42);bulb.position.set(.4,lens.y,.275);g.add(bulb);
+      }
+      const visor=new THREE.Mesh(new THREE.BoxGeometry(.76,.12,.66),signalHousingMat);
+      visor.position.set(.4,5.78,.02);g.add(visor);
+      return g;
+    }
+    // Four corners share geometry and material; active aspects are intentionally static in this visual stage.
+    makeTrafficSignal(-14.35,40.55,-Math.PI/2,true);
+    makeTrafficSignal(14.35,53.85,Math.PI/2,true);
+    makeTrafficSignal(-14.35,53.85,-Math.PI/2,false);
+    makeTrafficSignal(14.35,40.55,Math.PI/2,false);
     // Shallow reflective patches are only enabled in wet-weather presets.
     const puddleMat=new THREE.MeshPhysicalMaterial({color:0x264854,metalness:.58,roughness:.13,clearcoat:1,transparent:true,opacity:.78,depthWrite:false});
     const puddles=[];
