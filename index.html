@@ -1908,9 +1908,10 @@
       const dpr=Math.max(.5,Number(devicePixelRatio)||1);
       const profile=isMobile?(isLowPower?renderPixelProfiles.mobileLow:renderPixelProfiles.mobile):renderPixelProfiles.desktop;
       const preset=profile[mode]||profile.auto;
-      const displayPixels=width*height*dpr*dpr;
-      const pixelBudgetRatio=Math.sqrt(preset.pixels/Math.max(1,displayPixels));
-      const dimensionRatio=maxRenderbufferSize/(Math.max(width,height)*dpr);
+      const viewportPixels=width*height;
+      // setPixelRatio expects the final CSS-to-buffer scale, so DPR is an upper bound only.
+      const pixelBudgetRatio=Math.sqrt(preset.pixels/Math.max(1,viewportPixels));
+      const dimensionRatio=maxRenderbufferSize/Math.max(width,height);
       const pixelRatio=Math.min(dpr,cap,preset.maxRatio,pixelBudgetRatio,dimensionRatio);
       renderer.setPixelRatio(Math.max(.5,pixelRatio));
       renderer.setSize(width,height,false);
